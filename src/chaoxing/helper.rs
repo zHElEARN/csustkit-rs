@@ -116,7 +116,6 @@ fn parse_assignments(
     let times = Selector::parse("span.fr").expect("valid assignment time selector");
     let mut assignments = Vec::new();
     let mut skipped = 0;
-    let mut unknown_status = 0;
     let mut unknown_deadline = 0;
     let mut missing_icon = 0;
 
@@ -138,10 +137,7 @@ fn parse_assignments(
             skipped += 1;
             continue;
         };
-        let Some(status) = AssignmentStatus::from_display_name(&element_text(status)) else {
-            unknown_status += 1;
-            continue;
-        };
+        let status = AssignmentStatus::from_display_name(&element_text(status));
         let detail_url = item
             .value()
             .attr("data")
@@ -192,10 +188,10 @@ fn parse_assignments(
     }
 
     assignment_diagnostic(&format!(
-        "rows={} skipped={skipped} unknown_status={unknown_status} unknown_deadline={unknown_deadline} missing_icon={missing_icon} more_pages=false",
+        "rows={} skipped={skipped} unknown_deadline={unknown_deadline} missing_icon={missing_icon} more_pages=false",
         assignments.len()
     ));
-    if assignments.is_empty() && skipped + unknown_status > 0 {
+    if assignments.is_empty() && skipped > 0 {
         return Err(assignments_error("页面包含作业，但没有可解析的作业条目"));
     }
     Ok(assignments)
@@ -379,7 +375,8 @@ mod tests {
         "#;
 
         let assignments = parse_assignments(html, ConnectionMode::Direct, now()).unwrap();
-        assert_eq!(assignments.len(), 2);
+        assert_eq!(assignments.len(), 3);
+        assert_eq!(assignments[2].status.display_name(), "其他状态");
         assert_eq!(assignments[0].status, AssignmentStatus::Unsubmitted);
         assert_eq!(assignments[0].deadline, None);
         assert_eq!(assignments[0].icon_url.as_str(), "about:blank");
@@ -388,6 +385,27 @@ mod tests {
             assignments[1].deadline,
             now().checked_add_signed(TimeDelta::minutes(26 * 60 + 3))
         );
+    }
+
+    #[test]
+    fn preserves_every_label_in_a_mixed_assignment_list() {
+        let assignments = parse_assignments(
+            include_str!("tests/assignment-statuses.html"),
+            ConnectionMode::Direct,
+            now(),
+        )
+        .unwrap();
+
+        let names: Vec<_> = assignments
+            .iter()
+            .map(|row| row.status.display_name())
+            .collect();
+        assert_eq!(
+            names,
+            ["未提交", "待批阅", "已完成", "待互评", "已互评", "新状态"]
+        );
+        let completed: Vec<_> = assignments.iter().map(Assignment::is_completed).collect();
+        assert_eq!(completed, [false, false, true, false, true, false]);
     }
 
     #[test]
