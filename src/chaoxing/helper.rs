@@ -92,9 +92,7 @@ impl ChaoxingHelper {
                 let (Some(status), Some(course)) = (details.next(), details.next()) else {
                     return Err(assignments_error("作业条目结构异常"));
                 };
-                let status_text = element_text(status);
-                let status = AssignmentStatus::from_display_name(&status_text)
-                    .ok_or_else(|| assignments_error(format!("未知的作业状态: {status_text}")))?;
+                let status = AssignmentStatus::from_display_name(&element_text(status));
                 let deadline = item
                     .select(&times)
                     .next()

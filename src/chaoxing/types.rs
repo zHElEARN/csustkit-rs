@@ -14,7 +14,7 @@ pub struct Profile {
     pub name: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(
     feature = "uniffi",
@@ -25,23 +25,28 @@ pub enum AssignmentStatus {
     Unsubmitted,
     PendingReview,
     Completed,
+    Custom { name: String },
 }
 
 impl AssignmentStatus {
-    pub const ALL: [Self; 3] = [Self::Unsubmitted, Self::PendingReview, Self::Completed];
-
-    pub const fn display_name(self) -> &'static str {
+    pub const fn display_name(&self) -> &str {
         match self {
             Self::Unsubmitted => "未提交",
             Self::PendingReview => "待批阅",
             Self::Completed => "已完成",
+            Self::Custom { name } => name.as_str(),
         }
     }
 
-    pub(super) fn from_display_name(name: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|status| status.display_name() == name)
+    pub(super) fn from_display_name(name: &str) -> Self {
+        match name {
+            "未提交" => Self::Unsubmitted,
+            "待批阅" => Self::PendingReview,
+            "已完成" => Self::Completed,
+            _ => Self::Custom {
+                name: name.to_owned(),
+            },
+        }
     }
 }
 
