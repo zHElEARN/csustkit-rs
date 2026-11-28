@@ -25,6 +25,8 @@ pub enum AssignmentStatus {
     Unsubmitted,
     PendingReview,
     Completed,
+    PendingPeerReview,
+    PeerReviewed,
     Custom { name: String },
 }
 
@@ -34,6 +36,8 @@ impl AssignmentStatus {
             Self::Unsubmitted => "未提交",
             Self::PendingReview => "待批阅",
             Self::Completed => "已完成",
+            Self::PendingPeerReview => "待互评",
+            Self::PeerReviewed => "已互评",
             Self::Custom { name } => name.as_str(),
         }
     }
@@ -43,6 +47,8 @@ impl AssignmentStatus {
             "未提交" => Self::Unsubmitted,
             "待批阅" => Self::PendingReview,
             "已完成" => Self::Completed,
+            "待互评" => Self::PendingPeerReview,
+            "已互评" => Self::PeerReviewed,
             _ => Self::Custom {
                 name: name.to_owned(),
             },
@@ -69,9 +75,15 @@ pub struct Assignment {
     pub detail_url: Url,
 }
 
+#[cfg_attr(feature = "uniffi", uniffi::export(name = "ChaoxingAssignment"))]
 impl Assignment {
-    pub const fn is_completed(&self) -> bool {
-        matches!(self.status, AssignmentStatus::Completed)
+    /// 是否有截止时间且需要学生操作。
+    pub const fn needs_action(&self) -> bool {
+        self.deadline.is_some()
+            && matches!(
+                self.status,
+                AssignmentStatus::Unsubmitted | AssignmentStatus::PendingPeerReview
+            )
     }
 }
 
