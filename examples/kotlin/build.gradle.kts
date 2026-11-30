@@ -24,7 +24,7 @@ val libraryName = System.mapLibraryName("csustkit")
 val nativeLibrary = cargoTarget.map { it.file("debug/$libraryName") }
 val kotlinBindings = layout.buildDirectory.dir("generated/kotlin")
 
-val buildRust by tasks.registering(Exec::class) {
+val buildRust = tasks.register<Exec>("buildRust") {
     workingDir = rustRoot.asFile
     inputs.files(cargoManifest, cargoLock, fileTree(rustRoot.dir("src")))
     inputs.property("hostArchitecture", System.getProperty("os.arch"))
@@ -34,7 +34,7 @@ val buildRust by tasks.registering(Exec::class) {
     commandLine("cargo", "rustc", "--locked", "--features", "uniffi", "--lib", "--crate-type", "cdylib")
 }
 
-val generateKotlinBindings by tasks.registering(Exec::class) {
+val generateKotlinBindings = tasks.register<Exec>("generateKotlinBindings") {
     dependsOn(buildRust)
     workingDir = rustRoot.asFile
     inputs.files(cargoManifest, cargoLock, rustRoot.file("uniffi.toml"), rustRoot.file("tools/csustkit-bindgen.rs"))
