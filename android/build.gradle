@@ -4,9 +4,17 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.ZipFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21'
+    }
+}
+
 plugins {
-    id 'com.android.library' version '8.13.2'
-    id 'org.jetbrains.kotlin.android' version '2.2.20'
+    id 'com.android.library' version '9.5.2'
     id 'maven-publish'
 }
 
@@ -28,7 +36,11 @@ version = (cargoManifest.asFile.text =~ /(?m)^version = "([^"]+)"$/)[0][1]
 
 android {
     namespace = 'com.zhelearn.csustkit'
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     ndkVersion = androidNdkVersion
 
     defaultConfig {
@@ -42,8 +54,8 @@ android {
     }
 
     sourceSets {
-        main.java.srcDir kotlinBindingsDir
-        main.jniLibs.srcDir jniLibsDir
+        main.kotlin.srcDir kotlinBindingsDir.get().asFile
+        main.jniLibs.srcDir jniLibsDir.get().asFile
     }
 
     publishing {
