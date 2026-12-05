@@ -42,3 +42,9 @@ rustls-platform-verifier = { version = "0.7", optional = true }
 dotenvy = "0.15"
 rpassword = "7"
 tokio = { version = "1.52.3", features = ["rt-multi-thread", "macros"] }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
